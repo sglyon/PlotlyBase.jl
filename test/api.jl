@@ -294,6 +294,45 @@ end
     @test all(s -> s.line_color == "black", p.layout.shapes[7:8])
 end
 
+@testset "Mix shape constructors" begin
+    @testset "Reported attr then vrect" begin
+        orig = attr(type="line", xref="x domain", x0=0, x1=1, y0=2.5, y1=2.5)
+        p = Plot(scatter(x=[1,2,3], y=[1,2,3]), Layout(shapes=[orig]))
+        before = p.layout.shapes[1]
+        @test add_vrect!(p, 1.5, 2) === p
+        @test length(p.layout.shapes) == 2
+        @test p.layout.shapes[1] === before
+        @test p.layout.shapes[1].type == "line"
+        @test p.layout.shapes[1].xref == "x domain"
+        @test p.layout.shapes[2].type == "rect"
+        @test p.layout.shapes[2].x0 == 1.5
+        @test p.layout.shapes[2].x1 == 2
+        @test p.layout.shapes[2].xref == "x"
+        @test p.layout.shapes[2].yref == "y domain"
+        @test add_hline!(p, 3) === p
+        @test length(p.layout.shapes) == 3
+    end
+    @testset "Shape then attr" begin
+        orig = line(x0=0, x1=1, y0=2.5, y1=2.5)
+        l = Layout(shapes=[orig])
+        before = l.shapes[1]
+        @test add_shape!(l, attr(type="rect", x0=1, x1=2, y0=0, y1=1)) === l
+        @test length(l.shapes) == 2
+        @test l.shapes[1] === before
+        @test l.shapes[2].type == "rect"
+        @test l.shapes[2].xref == "x"
+        @test l.shapes[2].yref == "y"
+    end
+    @testset "Homogeneous vector retains identity" begin
+        l = Layout(shapes=[line(x0=0, x1=1, y0=0, y1=1)])
+        before = l.shapes
+        @test add_vrect!(l, 1.5, 2) === l
+        @test l.shapes === before
+        @test length(l.shapes) == 2
+        @test l.shapes[2] isa PlotlyBase.Shape
+    end
+end
+
 @testset "unpack namedtuple type figure" begin
     fig = (
         data = [

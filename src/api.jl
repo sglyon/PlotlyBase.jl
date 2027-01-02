@@ -699,6 +699,12 @@ function _add_many_layout_objects!(
             new_val.xref = "$xid domain"
             new_val.yref = "$yid domain"
         end
+        if layout_key === :shapes && layout_vec isa Vector{<:AbstractPlotlyAttribute} &&
+                new_val isa AbstractPlotlyAttribute && !(new_val isa eltype(layout_vec))
+            # The layout can contain both attr(...) and Shape values. Widen only
+            # when the existing vector cannot hold the new representation.
+            layout_vec = AbstractPlotlyAttribute[layout_vec...]
+        end
         push!(layout_vec, new_val)
     end
     l[layout_key] = layout_vec
